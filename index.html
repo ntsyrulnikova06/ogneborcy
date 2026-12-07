@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Огнеборцы — головоломка о лесном пожаре</title>
+  <meta name="description" content="Расставьте преграды до начала пожара и спасите дома. Двенадцать уровней логической головоломки на поле 6×6.">
+  <meta name="theme-color" content="#DCE7D0">
+  <meta property="og:title" content="Огнеборцы">
+  <meta property="og:description" content="Головоломка о лесном пожаре: расставьте преграды, спасите дома.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="TemplateData/cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" type="image/png" href="TemplateData/favicon.png">
+  <link rel="stylesheet" href="TemplateData/style.css">
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loader">
+    <div class="card">
+      <img class="emblem" src="TemplateData/emblem.png" alt="" width="112" height="112">
+      <h1>Огнеборцы</h1>
+      <p class="tagline">Головоломка о лесном пожаре</p>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill"></div></div>
+      <p class="status" aria-live="polite">Загрузка…</p>
+    </div>
+  </div>
+  <script src="Build/ogneborcy.loader.js"></script>
+  <script>
+    (function () {
+      var canvas = document.getElementById("unity-canvas");
+      var loader = document.getElementById("loader");
+      var fill = loader.querySelector(".fill");
+      var bar = loader.querySelector(".bar");
+      var status = loader.querySelector(".status");
+
+      var config = {
+        dataUrl: "Build/ogneborcy.data.unityweb",
+        frameworkUrl: "Build/ogneborcy.framework.js.unityweb",
+        codeUrl: "Build/ogneborcy.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Ogneborcy",
+        productName: "Огнеборцы",
+        productVersion: "1.0.0",
+        // на экранах с очень плотными пикселями хватает удвоенного разрешения: интерфейс чёткий, а видеокарта не перегружена
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      function progress(p) {
+        var pct = Math.round(p * 100);
+        fill.style.width = pct + "%";
+        bar.setAttribute("aria-valuenow", String(pct));
+        status.textContent = pct < 100 ? "Загрузка… " + pct + "%" : "Запуск…";
+      }
+
+      createUnityInstance(canvas, config, progress).then(function (instance) {
+        window.unityInstance = instance;
+        loader.classList.add("done");
+        setTimeout(function () { loader.style.display = "none"; }, 400);
+        canvas.focus();
+        document.addEventListener("visibilitychange", function () {
+          instance.SendMessage("Game", "TabHidden", document.visibilityState === "hidden" ? "1" : "0");
+        });
+      }).catch(function (message) {
+        loader.classList.add("failed");
+        status.textContent = "Не удалось запустить игру. Обновите страницу или откройте её в другом браузере. " + message;
+      });
+
+      // на телефонах страница не прокручивается и не масштабируется жестами поверх игры
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    })();
+  </script>
+</body>
+</html>
